@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>IRON FIST — 2.5D Arcade Fighting Game</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Background / Main Fight Canvas (also runs live AI attract demo on Title) -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Ember overlay canvas for Title & Character Select -->
+    <canvas id="emberCanvas"></canvas>
+
+    <!-- TITLE SCREEN -->
+    <section id="titleScreen" class="screen active">
+      <div class="title-vignette"></div>
+      <div class="title-content">
+        <div class="title-badge">TOURNAMENT EDITION · 16 FIGHTERS</div>
+        <h1 class="title-logo">
+          <span class="logo-top">IRON</span>
+          <span class="logo-bottom">FIST</span>
+        </h1>
+        <p class="title-sub">4-BUTTON MARTIAL ARTS FIGHTER</p>
+
+        <div class="mode-grid">
+          <button class="mode-btn primary" data-mode="arcade">
+            <span class="mode-name">ARCADE</span>
+            <span class="mode-desc">5-Round Ladder</span>
+          </button>
+          <button class="mode-btn online-btn" data-mode="online">
+            <span class="mode-name">ONLINE P2P</span>
+            <span class="mode-desc">Global · No Server</span>
+          </button>
+          <button class="mode-btn" data-mode="versus">
+            <span class="mode-name">VS CPU</span>
+            <span class="mode-desc">Quick Match</span>
+          </button>
+          <button class="mode-btn" data-mode="local">
+            <span class="mode-name">2P LOCAL</span>
+            <span class="mode-desc">Shared Keyboard</span>
+          </button>
+          <button class="mode-btn" data-mode="practice">
+            <span class="mode-name">PRACTICE</span>
+            <span class="mode-desc">Frame &amp; Combos</span>
+          </button>
+        </div>
+
+        <div class="title-footer">
+          <div class="title-setting">
+            <span class="setting-label">CPU</span>
+            <div class="pill-group" id="difficultyGroup">
+              <button class="pill" data-diff="easy">Easy</button>
+              <button class="pill active" data-diff="normal">Normal</button>
+              <button class="pill" data-diff="hard">Hard</button>
+              <button class="pill" data-diff="master">Master</button>
+            </div>
+          </div>
+          <div class="title-setting">
+            <span class="setting-label">ROUNDS</span>
+            <div class="pill-group" id="roundsGroup">
+              <button class="pill active" data-rounds="2">FT2</button>
+              <button class="pill" data-rounds="3">FT3</button>
+            </div>
+          </div>
+          <button id="titleSoundBtn" class="icon-btn" title="Toggle Sound">SFX ON</button>
+          <button id="titleMusicBtn" class="icon-btn" title="Toggle Music">BGM ON</button>
+          <button id="titleTouchBtn" class="icon-btn" title="Mobile Touch Controls">TOUCH: AUTO</button>
+          <button id="titleFullBtn" class="icon-btn full-btn" title="Fullscreen">⛶ FULLSCREEN</button>
+        </div>
+
+        <div id="padStatusBanner" class="pad-banner hidden">🎮 CONTROLLER CONNECTED</div>
+
+        <div class="title-hint">Press <span>ENTER</span> / Controller <span>START</span> · Click any mode to begin</div>
+      </div>
+    </section>
+
+    <!-- CHARACTER SELECT SCREEN -->
+    <section id="selectScreen" class="screen">
+      <div class="select-backdrop"></div>
+
+      <header class="select-header">
+        <button id="selectBackBtn" class="nav-btn">← BACK</button>
+        <div class="select-title-wrap">
+          <h2 id="selectHeading">SELECT YOUR FIGHTER</h2>
+          <span id="selectSub" class="select-mode-tag">ARCADE MODE</span>
+        </div>
+        <div class="select-header-right">
+          <button id="randomBtn" class="nav-btn accent">RANDOM</button>
+          <button id="selectFullBtn" class="nav-btn" title="Fullscreen">⛶ FULL</button>
+          <button id="selectSoundBtn" class="nav-btn">SFX</button>
+        </div>
+      </header>
+
+      <div class="select-main">
+        <!-- P1 Live Fighter Preview -->
+        <aside class="preview-panel p1">
+          <div class="preview-tag">P1</div>
+          <div class="preview-stage">
+            <canvas id="p1PreviewCanvas" width="320" height="390"></canvas>
+          </div>
+          <div class="preview-info">
+            <div class="preview-name" id="p1Name">KENJI</div>
+            <div class="preview-style" id="p1Style">Shotokan Karate</div>
+            <div class="stat-list" id="p1Stats"></div>
+          </div>
+        </aside>
+
+        <!-- Slanted 2×8 Parallelogram Roster Grid (inspired by Tekken 8 select screen) -->
+        <div class="roster-center">
+          <div class="roster-grid" id="rosterGrid"></div>
+
+          <div class="stage-strip">
+            <span class="stage-strip-label">ARENA</span>
+            <div class="stage-pills" id="stagePills"></div>
+          </div>
+
+          <div class="select-actions">
+            <div class="select-prompt" id="selectPrompt">Click a fighter or use WASD / Arrows + Enter</div>
+            <button id="confirmFightBtn" class="fight-cta">FIGHT</button>
+          </div>
+        </div>
+
+        <!-- P2 Live Fighter Preview -->
+        <aside class="preview-panel p2">
+          <div class="preview-tag" id="p2Tag">CPU</div>
+          <div class="preview-stage">
+            <canvas id="p2PreviewCanvas" width="320" height="390"></canvas>
+          </div>
+          <div class="preview-info">
+            <div class="preview-name" id="p2Name">KAI</div>
+            <div class="preview-style" id="p2Style">Taekwondo</div>
+            <div class="stat-list" id="p2Stats"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- IN-GAME HUD -->
+    <div id="fightHud" class="hud hidden">
+      <div class="hud-top">
+        <!-- P1 Bar -->
+        <div class="fighter-hud p1">
+          <div class="hud-portrait-wrap">
+            <canvas id="hudP1Portrait" width="84" height="84"></canvas>
+          </div>
+          <div class="hud-bar-col">
+            <div class="hud-name-row">
+              <span class="hud-name" id="hudP1Name">KENJI</span>
+              <span class="hud-style" id="hudP1Style">Karate</span>
+              <div class="round-gems" id="hudP1Gems"></div>
+            </div>
+            <div class="hp-frame">
+              <div class="hp-trail" id="hudP1Trail"></div>
+              <div class="hp-fill" id="hudP1Fill"></div>
+              <div class="hp-gloss"></div>
+            </div>
+            <div class="sub-bar-row">
+              <div class="rage-wrap">
+                <div class="rage-fill" id="hudP1Rage"></div>
+                <span class="rage-label" id="hudP1RageLabel">HEAT</span>
+              </div>
+              <span class="stance-badge" id="hudP1Stance"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer & Stage Label -->
+        <div class="hud-center">
+          <div class="hud-round-label" id="hudRoundLabel">ROUND 1</div>
+          <div class="hud-timer" id="hudTimer">60</div>
+          <div class="hud-controls-mini">
+            <button id="hudMoveListBtn" class="mini-hud-btn" title="Move List (Tab)">MOVES</button>
+            <button id="hudPauseBtn" class="mini-hud-btn" title="Pause (Esc)">PAUSE</button>
+            <button id="hudFullBtn" class="mini-hud-btn" title="Fullscreen">⛶</button>
+          </div>
+          <div id="hudNetBadge" class="hud-net-badge hidden">P2P · --ms</div>
+          <div id="hudPadBadge" class="hud-pad-badge hidden">🎮 PAD</div>
+        </div>
+
+        <!-- P2 Bar -->
+        <div class="fighter-hud p2">
+          <div class="hud-bar-col">
+            <div class="hud-name-row">
+              <div class="round-gems" id="hudP2Gems"></div>
+              <span class="hud-style" id="hudP2Style">Taekwondo</span>
+              <span class="hud-name" id="hudP2Name">KAI</span>
+            </div>
+            <div class="hp-frame">
+              <div class="hp-trail" id="hudP2Trail"></div>
+              <div class="hp-fill" id="hudP2Fill"></div>
+              <div class="hp-gloss"></div>
+            </div>
+            <div class="sub-bar-row">
+              <span class="stance-badge" id="hudP2Stance"></span>
+              <div class="rage-wrap">
+                <div class="rage-fill" id="hudP2Rage"></div>
+                <span class="rage-label" id="hudP2RageLabel">HEAT</span>
+              </div>
+            </div>
+          </div>
+          <div class="hud-portrait-wrap">
+            <canvas id="hudP2Portrait" width="84" height="84"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combo Readouts -->
+      <div class="combo-display p1" id="comboP1">
+        <div class="combo-hits"><span id="comboP1Hits">0</span> HITS</div>
+        <div class="combo-dmg"><span id="comboP1Dmg">0</span> DMG</div>
+        <div class="combo-tag" id="comboP1Tag"></div>
+      </div>
+      <div class="combo-display p2" id="comboP2">
+        <div class="combo-hits"><span id="comboP2Hits">0</span> HITS</div>
+        <div class="combo-dmg"><span id="comboP2Dmg">0</span> DMG</div>
+        <div class="combo-tag" id="comboP2Tag"></div>
+      </div>
+
+      <!-- Callout Strip (COUNTER / LAUNCH / WALL SPLAT / PUNISH) -->
+      <div class="callout p1" id="calloutP1"></div>
+      <div class="callout p2" id="calloutP2"></div>
+
+      <!-- Big Center Announcer -->
+      <div class="announcer" id="announcer">
+        <div class="announcer-main" id="announcerMain">ROUND 1</div>
+        <div class="announcer-sub" id="announcerSub"></div>
+      </div>
+
+      <!-- Practice Overlay -->
+      <div class="practice-panel hidden" id="practicePanel">
+        <div class="practice-title">PRACTICE DATA</div>
+        <div id="practiceInfo"></div>
+        <div class="practice-toggles">
+          <button id="toggleHitboxesBtn" class="mini-hud-btn">HITBOXES: OFF</button>
+          <button id="toggleDummyBlockBtn" class="mini-hud-btn">DUMMY: STAND</button>
+          <button id="resetPracticeBtn" class="mini-hud-btn">RESET</button>
+        </div>
+      </div>
+
+      <!-- Compact Control Legend -->
+      <div class="controls-bar" id="controlsBar">
+        <div class="ctrl-group">
+          <span class="ctrl-player">P1</span>
+          <span><kbd>A/D</kbd> Move</span>
+          <span><kbd>W</kbd> Jump</span>
+          <span><kbd>S</kbd> Crouch</span>
+          <span><kbd>J</kbd> LP</span>
+          <span><kbd>K</kbd> RP</span>
+          <span><kbd>U</kbd> LK</span>
+          <span><kbd>I</kbd> RK</span>
+          <span><kbd>L</kbd> Throw</span>
+          <span><kbd>Space</kbd> Heat/Rage</span>
+          <span><kbd>Shift</kbd> Guard</span>
+        </div>
+        <div class="ctrl-group p2-hint" id="p2CtrlHint">
+          <span class="ctrl-player">P2</span>
+          <span><kbd>←/→/↑/↓</kbd> Move</span>
+          <span><kbd>Numpad 1/2/4/5</kbd> LP/RP/LK/RK</span>
+          <span><kbd>3</kbd> Throw</span>
+          <span><kbd>0</kbd> Rage</span>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (Auto on touch screens, or toggle ON/OFF in options) -->
+      <div class="touch-controls" id="touchControls">
+        <div class="touch-dpad" id="touchDpad">
+          <button data-touch="left" aria-label="Left">◀</button>
+          <button data-touch="down" aria-label="Down">▼</button>
+          <button data-touch="up" aria-label="Up">▲</button>
+          <button data-touch="right" aria-label="Right">▶</button>
+        </div>
+        <div class="touch-attacks">
+          <button data-touch="lp" class="atk-lp">LP</button>
+          <button data-touch="rp" class="atk-rp">RP</button>
+          <button data-touch="lk" class="atk-lk">LK</button>
+          <button data-touch="rk" class="atk-rk">RK</button>
+          <button data-touch="guard" class="wide guard">BLK</button>
+          <button data-touch="throw" class="wide">GRAB</button>
+          <button data-touch="rage" class="wide rage span2">RAGE ART</button>
+        </div>
+      </div>
+
+      <!-- Floating Mobile Fullscreen Button (always easy to tap) -->
+      <button id="mobileFullFab" class="mobile-full-fab" title="Toggle Fullscreen">⛶</button>
+    </div>
+
+    <!-- PAUSE / MOVE LIST MODAL -->
+    <div id="pauseModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modalTitle">PAUSED</h3>
+          <button id="resumeBtn" class="nav-btn accent">RESUME</button>
+        </div>
+
+        <div class="modal-tabs">
+          <button class="modal-tab active" data-tab="moves">MOVE LIST &amp; COMMANDS</button>
+          <button class="modal-tab" data-tab="controls">CONTROLS</button>
+          <button class="modal-tab" data-tab="audio">AUDIO &amp; OPTIONS</button>
+        </div>
+
+        <div class="modal-body" id="tabMoves">
+          <div class="moves-columns">
+            <div>
+              <h4 id="moveListP1Title">P1 — COMMANDS</h4>
+              <table class="move-table" id="moveTableP1"></table>
+            </div>
+            <div>
+              <h4>TEKKEN MECHANICS</h4>
+              <ul class="mech-list">
+                <li><strong>High / Mid / Low:</strong> Hold Back to guard High &amp; Mid. Hold Down-Back to guard Low &amp; duck Highs (loses to Mids).</li>
+                <li><strong>Counter Hit (CH):</strong> Strike an opponent during their attack startup for <strong>1.25× DMG</strong>, heavy hitstop &amp; extra stun.</li>
+                <li><strong>Launchers &amp; Juggles:</strong> <code>F+RP</code> or <code>1-2-RK</code> pops foes airborne — juggle them before they hit the floor!</li>
+                <li><strong>Wall Splat:</strong> Heavy knockback near the corner slams foes into the wall for a free follow-up hit.</li>
+                <li><strong>Backdash / Dash:</strong> Double-tap Left or Right for rapid spacing movement.</li>
+                <li><strong>Rage / Heat Art:</strong> When your HEAT bar is full (or HP &lt; 30%), press <code>SPACE</code> for a cinematic finisher!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body hidden" id="tabControls">
+          <div class="ctrl-tables">
+            <div>
+              <h4>PLAYER 1</h4>
+              <table class="move-table">
+                <tr><td>Move / Guard Back</td><td><kbd>A</kbd> / <kbd>D</kbd></td></tr>
+                <tr><td>Jump / Crouch</td><td><kbd>W</kbd> / <kbd>S</kbd></td></tr>
+                <tr><td>Manual Guard</td><td><kbd>Shift</kbd></td></tr>
+                <tr><td>Left Punch (LP)</td><td><kbd>J</kbd></td></tr>
+                <tr><td>Right Punch (RP)</td><td><kbd>K</kbd></td></tr>
+                <tr><td>Left Kick (LK)</td><td><kbd>U</kbd></td></tr>
+                <tr><td>Right Kick (RK)</td><td><kbd>I</kbd></td></tr>
+                <tr><td>Throw (Grab)</td><td><kbd>L</kbd> (or J+K)</td></tr>
+                <tr><td>Heat / Rage Art</td><td><kbd>Space</kbd> (or O)</td></tr>
+                <tr><td>Pause / Move List</td><td><kbd>Esc</kbd> / <kbd>Tab</kbd></td></tr>
+              </table>
+            </div>
+            <div>
+              <h4>PLAYER 2 (2P LOCAL — Keyboard or Controller 2)</h4>
+              <table class="move-table">
+                <tr><td>Gamepad / Controller 2</td><td>Auto-assigned (P2)</td></tr>
+                <tr><td>Move / Guard Back</td><td><kbd>←</kbd> / <kbd>→</kbd></td></tr>
+                <tr><td>Jump / Crouch</td><td><kbd>↑</kbd> / <kbd>↓</kbd></td></tr>
+                <tr><td>Left Punch (LP)</td><td><kbd>Num 1</kbd> / <kbd>V</kbd></td></tr>
+                <tr><td>Right Punch (RP)</td><td><kbd>Num 2</kbd> / <kbd>B</kbd></td></tr>
+                <tr><td>Left Kick (LK)</td><td><kbd>Num 4</kbd> / <kbd>N</kbd></td></tr>
+                <tr><td>Right Kick (RK)</td><td><kbd>Num 5</kbd> / <kbd>M</kbd></td></tr>
+                <tr><td>Throw (Grab)</td><td><kbd>Num 3</kbd> / <kbd>,</kbd></td></tr>
+                <tr><td>Heat / Rage Art</td><td><kbd>Num 0</kbd> / <kbd>.</kbd></td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body hidden" id="tabAudio">
+          <div class="options-list">
+            <label class="opt-row">
+              <span>Sound Effects (SFX)</span>
+              <button id="optSfxBtn" class="pill active">ON</button>
+            </label>
+            <label class="opt-row">
+              <span>Battle Music (BGM)</span>
+              <button id="optBgmBtn" class="pill active">ON</button>
+            </label>
+            <label class="opt-row">
+              <span>Show Hitboxes &amp; Hurtboxes</span>
+              <button id="optHitboxBtn" class="pill">OFF</button>
+            </label>
+            <label class="opt-row">
+              <span>Screen Shake</span>
+              <button id="optShakeBtn" class="pill active">ON</button>
+            </label>
+            <label class="opt-row">
+              <span>Mobile Touch Controls</span>
+              <button id="optTouchBtn" class="pill">AUTO</button>
+            </label>
+            <label class="opt-row">
+              <span>Fullscreen (Auto-Landscape)</span>
+              <button id="optFullBtn" class="pill">ENTER</button>
+            </label>
+            <div class="opt-row pad-info-row">
+              <span>Gamepad / Controller</span>
+              <span id="optPadStatus" class="pad-status-text">None detected — press any button</span>
+            </div>
+            <div class="pad-legend">
+              <strong>Controller Layout:</strong> D-Pad / Stick Move · <code>X/□</code> LP · <code>Y/△</code> RP · <code>A/×</code> LK · <code>B/○</code> RK · <code>L1/LB</code> Guard · <code>R1/RB</code> Throw · <code>L2/R2</code> Rage · <code>Start</code> Pause
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="modalCharSelectBtn" class="nav-btn">CHARACTER SELECT</button>
+          <button id="modalRestartBtn" class="nav-btn">RESTART MATCH</button>
+          <button id="modalTitleBtn" class="nav-btn">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONLINE P2P LOBBY MODAL (Zero Server / WebRTC) -->
+    <div id="onlineModal" class="modal hidden">
+      <div class="modal-card online-card">
+        <div class="modal-header">
+          <h3>GLOBAL P2P MULTIPLAYER</h3>
+          <button id="onlineCloseBtn" class="nav-btn">CLOSE</button>
+        </div>
+
+        <div class="modal-tabs">
+          <button class="modal-tab active" data-otab="room">ROOM CODE (GLOBAL)</button>
+          <button class="modal-tab" data-otab="direct">DIRECT CODE (NO RELAY)</button>
+        </div>
+
+        <div class="modal-body" id="otabRoom">
+          <p class="net-intro">Direct browser-to-browser WebRTC connection — <strong>no server, no login, works worldwide.</strong></p>
+
+          <div class="net-split">
+            <div class="net-box">
+              <h4>1. HOST A MATCH</h4>
+              <p class="net-hint">Create a room and share the code or invite link with a friend anywhere.</p>
+              <button id="hostRoomBtn" class="fight-cta net-cta">HOST ROOM</button>
+              <div id="hostCodeWrap" class="code-display hidden">
+                <span class="code-label">YOUR ROOM CODE</span>
+                <div class="code-value" id="hostCodeValue">IF-----</div>
+                <div class="code-actions">
+                  <button id="copyCodeBtn" class="nav-btn accent">COPY CODE</button>
+                  <button id="copyLinkBtn" class="nav-btn">COPY LINK</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="net-box">
+              <h4>2. JOIN A MATCH</h4>
+              <p class="net-hint">Enter the 5-character room code your friend shared with you.</p>
+              <input id="joinCodeInput" class="net-input" type="text" maxlength="10" placeholder="IF-K7Q4M" autocomplete="off" spellcheck="false" />
+              <button id="joinRoomBtn" class="nav-btn accent net-join-btn">JOIN ROOM</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body hidden" id="otabDirect">
+          <p class="net-intro">100% serverless fallback — exchange WebRTC codes manually over chat/Discord (works even if relay is blocked).</p>
+          <div class="net-split">
+            <div class="net-box">
+              <h4>HOST (CREATE OFFER)</h4>
+              <button id="directOfferBtn" class="nav-btn accent">CREATE INVITE CODE</button>
+              <textarea id="directOfferOut" class="net-area" placeholder="Your invite code appears here…" readonly></textarea>
+              <button id="directCopyOfferBtn" class="mini-hud-btn">COPY INVITE</button>
+              <textarea id="directAnswerIn" class="net-area" placeholder="Paste friend's Reply Code here…"></textarea>
+              <button id="directApplyAnswerBtn" class="nav-btn accent">CONNECT</button>
+            </div>
+            <div class="net-box">
+              <h4>GUEST (JOIN OFFER)</h4>
+              <textarea id="directOfferIn" class="net-area" placeholder="Paste Host's Invite Code here…"></textarea>
+              <button id="directGenAnswerBtn" class="nav-btn accent">GENERATE REPLY CODE</button>
+              <textarea id="directAnswerOut" class="net-area" placeholder="Send this Reply Code back to Host…" readonly></textarea>
+              <button id="directCopyAnswerBtn" class="mini-hud-btn">COPY REPLY</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="net-status-bar">
+          <span class="net-dot" id="netDot"></span>
+          <span id="netStatusText">Choose Host or Join to connect globally via WebRTC.</span>
+          <button id="netDisconnectBtn" class="mini-hud-btn hidden">DISCONNECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH RESULT OVERLAY -->
+    <div id="resultModal" class="modal hidden">
+      <div class="modal-card result-card">
+        <div class="result-kicker" id="resultKicker">MATCH COMPLETE</div>
+        <h2 class="result-winner" id="resultWinner">KENJI WINS</h2>
+        <div class="result-stats" id="resultStats"></div>
+        <div class="result-actions">
+          <button id="resultNextBtn" class="fight-cta">REMATCH</button>
+          <button id="resultSelectBtn" class="nav-btn">SELECT FIGHTER</button>
+          <button id="resultTitleBtn" class="nav-btn">TITLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic scripts so the game works both via file:// and http:// -->
+  <script src="js/roster.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/gamepad.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/portraits.js"></script>
+  <script src="js/poses.js"></script>
+  <script src="js/fighter-render.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

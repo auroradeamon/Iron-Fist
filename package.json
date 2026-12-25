@@ -1,0 +1,23 @@
+{
+    "app_name": "IRON FIGHT",
+    "description": "NOthig  just a ai made game",
+    "devDependencies": {
+        "electron": "^45.8.2"
+    },
+    "main": "index.html",
+    "name": "ironfist",
+    "node-main": "main.js",
+    "version": "1.0.1",
+    "webkit": {},
+    "window": {
+        "exe_icon": "clenched-fist.png",
+        "frame": true,
+        "icon": "clenched-fist.png",
+        "id": "game",
+        "resizable": true,
+        "show": true,
+        "show_in_taskbar": true,
+        "title": "game",
+        "visible": true
+    }
+}
